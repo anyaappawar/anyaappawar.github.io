@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="free">
 <head>
 <meta charset="utf-8">
 <title>Anya Pawar</title>
-<meta name="claude:search" content="Portfolio website for Anya Pawar, a product designer, with Work, Play and About pages. Paint pours in to form an interactive ink painting that mixes under the cursor and lifts away on scroll to reveal two password-protected case studies. Play is a liquid art gallery and About is a portrait woven into flowing contour lines.">
+<meta name="claude:search" content="Portfolio website for Anya Pawar, a product designer, with Work, Play and About pages. Paint pours in to form an interactive ink painting that mixes under the cursor and lifts away on scroll to reveal two password-protected case studies. Play is an art gallery and About is a portrait whose shirt pattern drifts like the paint.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="assets/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,9 +13,14 @@
 </head>
 <body data-view="work">
 <canvas id="liquid" aria-hidden="true"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="wet" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+  <feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="1" seed="4"/><feGaussianBlur stdDeviation="2.5"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 0 1"/><feColorMatrix id="wet-turn" type="hueRotate" values="0" result="flow"/>
+  <feDisplacementMap id="wet-pull" in="SourceGraphic" in2="flow" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+  <feGaussianBlur stdDeviation=".6"/><feComponentTransfer><feFuncA type="linear" slope="4" intercept="-1.3"/></feComponentTransfer>
+</filter></svg>
 
 <header>
-  <a class="logo" href="#work" data-home aria-label="Anya Pawar, home"><img src="assets/logo.png" alt="" width="170" height="192"></a>
+  <a class="logo" href="#work" data-home aria-label="Anya Pawar, home"><img src="assets/logo.png" alt="" width="186" height="208"></a>
   <nav aria-label="Main">
     <i id="blob" aria-hidden="true"></i>
     <a href="#work" data-nav="work">Work</a>
@@ -47,7 +52,7 @@
 
   <div data-page="about" hidden>
     <section class="about">
-      <div id="me" role="img" aria-label="Portrait of Anya smiling, seated, in a black shirt covered in flowing white lines"></div>
+      <div id="me" role="img" aria-label="Portrait of Anya smiling, in a leather vest over a striped shirt, printed in dark purple"></div>
       <div class="words">
         <h1 tabindex="-1">Hi, I'm Anya</h1>
         <p class="pro">(she/her)</p>
@@ -74,8 +79,8 @@
   </div>
 
   <footer>
-    <a class="logo" href="#work" data-home aria-label="Anya Pawar, home"><img src="assets/logo.png" alt="" width="170" height="192"></a>
-    <nav aria-label="Footer"><a href="#work">Work</a><a href="#play">Play</a><a href="#about">About</a><a href="https://www.linkedin.com/in/anyapawar">LinkedIn</a></nav>
+    <a class="name" href="#work" data-home>Anya Pawar</a>
+    <nav aria-label="Footer"><a href="#work">Work</a><a href="#play">Play</a><a href="#about">About</a><!-- EDIT ME: to switch the resume on, replace the next tag with <a href="assets/resume.pdf" target="_blank"> --><a role="link" aria-disabled="true">Resume</a><a href="https://www.linkedin.com/in/anyapawar">LinkedIn</a></nav>
   </footer>
 </main>
 
@@ -86,7 +91,6 @@
 </dialog>
 
 <div id="rail" aria-hidden="true"><i></i></div>
-<canvas id="flood" aria-hidden="true"></canvas>
 <p id="load" role="status">Loading</p>
 
 <script src="js/art.js"></script>
@@ -94,7 +98,6 @@
 <script src="js/content.js"></script>
 <script src="js/locked.js"></script>
 <script src="js/liquid.js"></script>
-<script src="js/flood.js"></script>
 <script src="js/site.js"></script>
 </body>
 </html>

@@ -8,29 +8,31 @@
   // every colour comes from PALETTE in content.js
   const { cream: C, dark: D, purple: P, lilac: V, green: G } = PALETTE;
   Object.entries({ page: C, deep: D, purple: P, lilac: V, olive: G }).forEach(([k, v]) => document.documentElement.style.setProperty("--" + k, v));
-  const HOME = [P, V, C, G, V].map(rgb), HERO = [P, V, C, G].map(rgb), DEEP = rgb(D);
-  // marbled ink on the way into each page: darkest to lightest, then the vein colour
-  const POUR = {
-    work: [D, P, V, C, G], play: [D, P, G, C, V],
-    about: [D, P, G, V, C], project: [D, P, V, C, G]
+  // the cursor: a drop of paint whose tip points. Links turn it light
+  const drop = (fill, line, size) => {
+    const at = (k) => { const c = el("canvas"), x = c.getContext("2d"); c.width = c.height = 32 * k; x.scale(k, k); x.translate(3, 3); x.rotate(-Math.PI / 4); x.scale(size, size);
+      x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(2, 7, 7.5, 10, 7.5, 16.5); x.arc(0, 16.5, 7.5, 0, Math.PI); x.bezierCurveTo(-7.5, 10, -2, 7, 0, 0); x.closePath();
+      x.lineJoin = "round"; x.lineWidth = 3.4; x.strokeStyle = line; x.stroke(); x.fillStyle = fill; x.fill(); return `url("${c.toDataURL()}") ${k}x`; };
+    return `image-set(${at(1)}, ${at(2)}) 3 3`;
   };
-
-  let L = null, flood = null;
-  try { // only reserve graphics memory for pictures that exist: 5 built in, plus any image files
-    const files = new Set([...PROJECTS.map((p) => p.cover), ...GALLERY.map((g) => g.src)].filter((s) => typeof s === "string"));
-    L = window.Liquid($("#liquid"), 5 + files.size); flood = window.Flood($("#flood")); } catch (e) { console.error(e); L = null; }
+  document.documentElement.style.setProperty("--drop", drop(D, C, 1) + ", auto"); document.documentElement.style.setProperty("--drop-on", drop(P, D, 1.15) + ", pointer");
+  const HOME = [P, V, C, G, V].map(rgb), HERO = [P, V, C, G].map(rgb), TRAIL = [P, V, C, V].map(rgb), DEEP = rgb(D);
+  let L = null;
+  try { // only recoloured covers are drawn by the graphics chip: 3 pictures built in, plus any image files among those
+    const files = new Set(PROJECTS.filter((p) => p.inks).map((p) => p.cover).filter((s) => typeof s === "string"));
+    L = window.Liquid($("#liquid"), 3 + files.size); } catch (e) { console.error(e); L = null; }
   if (L) { L.paper = rgb(V); L.deep = DEEP; L.page = rgb(C); L.pal = HOME; L.inks = [C, P, V, G].map(rgb); }
   else { document.body.classList.add("no-gl"); $("#liquid").style.display = "none"; }
 
   // if the graphics chip gives up, stop at once and show the plain pages instead of retrying
-  $("#liquid").addEventListener("webglcontextlost", () => { L = null; flood = null; $("#flood").style.display = $("#liquid").style.display = "none"; document.body.classList.add("no-gl", "poured", "ready"); $$(".pic").forEach((d) => d._flat?.()); });
+  $("#liquid").addEventListener("webglcontextlost", () => { L = null; $("#liquid").style.display = "none"; document.body.classList.add("no-gl", "poured", "ready"); $$(".pic").forEach((d) => d._flat?.()); });
 
   /* ---------- pages ---------- */
   const url = (src) => typeof src === "number" ? ART[src] : src;
   const pic = (p, src, ratio) => {
     const d = el("span", "", "pic"); d.setAttribute("role", "img"); d.setAttribute("aria-label", p.title); d._p = p; d._src = src;
     if (ratio) d.style.aspectRatio = ratio;
-    d._flat = () => { d.style.background = `center/cover url("${url(src)}")`; }; if (!L) d._flat();
+    d._flat = () => { d.style.background = `center/cover url("${url(src)}")`; }; if (!L || !p.inks) d._flat();
     return d;
   };
   for (const p of PROJECTS) {
@@ -101,67 +103,110 @@
   };
   const show = (r) => {
     const from = view;
-    view = r.view; document.body.dataset.view = view;
+    halt(); view = r.view; document.body.dataset.view = view;
     if ($("#viewer").open) $("#viewer").close();
     if (r.p) fillProject(r.p);
     for (const d of $$("[data-page]")) d.hidden = d.dataset.page !== view;
-    pics = $$(`[data-page=${view}] .pic`);
-    scrollTo(0, view === "work" && from === "project" ? workScroll : 0);
+    pics = $$(`[data-page=${view}] .pic`).filter((d) => d._p.inks);
+    scrollTo(0, view !== "work" ? 0 : toWork ? $("#projects").offsetTop : from === "project" ? workScroll : 0); toWork = false;
     for (const a of $$("header nav a")) { if (a.dataset.nav === (view === "project" ? "work" : view)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
-    aim(); wake();
+    loosen(); aim(); wake();
     if (from) $(`[data-page=${view}] h1`).focus({ preventScroll: true });
-    if (L) { up = view === "work" && scrollY > 10 ? 1 : 0; L.clear(); L.mode = view === "work" ? 0 : view === "about" ? 1 : 2; L.pour = 1; }
+    if (L) { up = view === "work" && scrollY > 10 ? 1 : 0; L.clear(); L.mode = view === "work" ? 0 : 1; L.pour = 1; }
   };
 
-  /* ---------- paint between pages ---------- */
-  const fl = { pour: 0, lift: 0, t: 0, inks: POUR.work.map(rgb), seed: 0 };
+  /* ---------- between pages: a quick, plain fade ---------- */
   const tween = (ms, f) => new Promise((done) => {
     const t0 = performance.now();
     const go = (now) => { const x = clamp((now - t0) / ms); f(x); x < 1 ? requestAnimationFrame(go) : done(); };
     requestAnimationFrame(go);
   });
-  const mix_ = (v) => { fl.inks = POUR[v].map(rgb); fl.seed = Math.random() * 40; fl.lift = 0; };
-  let busy = false, shown = location.hash;
+  const fade = (from, to, ms) => tween(ms, (x) => { const o = from + (to - from) * ease(x); for (const n of [$("main"), $("#liquid")]) { n.style.transition = "none"; n.style.opacity = o === 1 ? "" : o; } });
+  let busy = false, shown = location.hash, toWork = false;
   const go = async () => {
     if (busy) return;
     busy = true;
     while (location.hash !== shown) {
       shown = location.hash; const r = parse();
-      if (!flood || calm) {
-        const m = $("main"); m.style.opacity = 0; await new Promise((k) => setTimeout(k, calm ? 250 : 0)); show(r); m.style.opacity = ""; continue;
-      }
-      mix_(r.view);
-      await tween(1250, (x) => { fl.pour = Math.max(x, 1e-4); });
-      show(r);
-      await tween(1300, (x) => { fl.lift = x; });
-      fl.pour = 0;
+      await fade(1, 0, 180); show(r); await fade(0, 1, 320);
     }
     busy = false;
   };
   addEventListener("hashchange", go);
   addEventListener("click", (e) => {
-    const a = e.target.closest?.('a[href^="#"]'); if (!a) return;
+    const a = e.target.closest?.('a[href^="#"]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    // the icon starts the whole site again, opening animation included
+    if ("home" in a.dataset) { e.preventDefault(); history.replaceState(null, "", location.href.split("#")[0]); location.reload(); return; }
+    toWork = a.hash === "#work"; // Work goes straight to the first case study
     if (view === "work") {
       workScroll = scrollY;
-      if (a.hash === "#work") { e.preventDefault(); scrollTo({ top: "home" in a.dataset ? 0 : $("#projects").offsetTop, behavior: calm ? "auto" : "smooth" }); }
+      if (toWork) { e.preventDefault(); toWork = false; scrollTo({ top: $("#projects").offsetTop, behavior: calm ? "auto" : "smooth" }); }
     }
   });
 
-  /* ---------- home: one scroll, one stop. Touch and keys use the CSS snapping ---------- */
-  let stepAt = 0, wheelAt = 0, wheelWas = 0, wheelSum = 0;
+  /* ---------- home: the hero follows the fingers, and holds still when they do. After it, one scroll, one stop,
+     until the last project: from there to the footer it scrolls freely again.
+     Touch and keys use the CSS snapping, which is switched off inside the hero ---------- */
+  const SNAP = 380; // how long a snap takes, in thousandths of a second
+  const LINGER = 70; // how far to scroll, in pixels, before the "I'm an artist" line gives way to the work
+  let stepAt = 0, wait = 0, landed = 0, wheelAt = 0, wheelSum = 0, low = 0, first = 0, pace = 0, glide = 0, goal = null;
+  let swiped = -1e9; addEventListener("touchmove", () => { swiped = performance.now(); }, { passive: true });
+  addEventListener("keydown", (e) => { if ([" ", "PageDown", "ArrowDown", "End"].includes(e.key)) swiped = performance.now(); });
+  // where the page moves freely: the hero, and everything from the last project down
+  const ends = () => { const max = document.documentElement.scrollHeight - innerHeight; return { span: $(".hero").offsetHeight - innerHeight, last: Math.min(max, Math.round($("#grid a:last-child").getBoundingClientRect().top + scrollY)), max }; };
+  let inHero = true;
+  const halt = () => { glide++; goal = null; };
+  const glideTo = (top, ms) => {
+    const id = ++glide, y0 = scrollY, t0 = performance.now(); goal = top; document.documentElement.classList.add("free");
+    const go = (now) => {
+      if (id !== glide) return;
+      const x = calm ? 1 : clamp((now - t0) / ms); scrollTo({ top: y0 + (top - y0) * (1 - (1 - x) ** 3), behavior: "instant" });
+      if (x < 1) requestAnimationFrame(go); else { goal = null; loosen(); }
+    };
+    requestAnimationFrame(go);
+  };
+  for (const n of ["touchstart", "pointerdown", "keydown"]) addEventListener(n, () => { if (goal !== null) { halt(); loosen(); } }, { passive: true });
+  const loosen = () => {
+    if (view !== "work" || goal !== null) return;
+    const { span, last } = ends(), was = inHero; inHero = !!L && scrollY < span - 1;
+    document.documentElement.classList.toggle("free", inHero || scrollY >= last - 1);
+    // a flick or a page key out of the hero stops at the line instead of flying past it. Hiding the overflow for a moment is what ends the glide
+    if (was && !inHero && scrollY > span && performance.now() - swiped < 2000) {
+      document.documentElement.style.overflow = "hidden"; scrollTo({ top: span, behavior: "instant" });
+      setTimeout(() => { document.documentElement.style.overflow = ""; scrollTo({ top: span, behavior: "instant" }); }, 120);
+    }
+  };
+  addEventListener("scroll", loosen, { passive: true });
   addEventListener("wheel", (e) => {
     if (view !== "work" || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     e.preventDefault();
-    const now = performance.now(), size = Math.abs(e.deltaY), quiet = now - wheelAt > 160;
-    // a trackpad keeps coasting after the fingers leave: only a pause or a fresh, stronger push counts as a new scroll
-    const fresh = quiet || size > wheelWas * 1.6 + 12; wheelAt = now; wheelWas = size;
-    if (quiet) wheelSum = 0;
-    if (busy || now - stepAt < 800 || (!fresh && now - stepAt < 1600)) return;
-    wheelSum += e.deltaY; if (Math.abs(wheelSum) < 8) return;
-    const max = document.documentElement.scrollHeight - innerHeight, y = scrollY, down = wheelSum > 0; wheelSum = 0;
-    const stops = [...$$(".snap, #grid a").map((n) => Math.min(max, Math.round(n.getBoundingClientRect().top + y))), max];
-    const to = down ? stops.find((n) => n > y + 4) : stops.findLast((n) => n < y - 4);
-    if (to !== undefined) { stepAt = now; scrollTo({ top: to, behavior: calm ? "auto" : "smooth" }); }
+    const now = e.timeStamp, dir = Math.sign(e.deltaY), size = Math.abs(e.deltaY), gap = now - wheelAt;
+    // speed rather than size, because a busy browser hands over several small moves as one big one
+    const speed = (size * 16) / Math.max(gap, 8); pace = gap > 200 ? speed : pace + (speed - pace) * 0.3; wheelAt = now; if (gap > 200) wheelSum = 0;
+    if (busy || !dir) return;
+    const { span, last, max } = ends(), at = goal ?? scrollY, dn = dir > 0, line = dn && Math.abs(at - span) <= 1; // the line holds on longer than the other stops
+    // after landing on a stop, a trackpad keeps coasting, and coasting only ever slows down. A pause, a turn, a push that
+    // picks up, or one that simply keeps going is the hand asking for more
+    if (landed) {
+      const t = now - stepAt;
+      if (t < wait && dir === landed) { low = pace; first = Math.max(first, pace); return; }
+      if (t < wait && goal !== null) return;
+      const push = gap > 200 || dir !== landed || pace > low * 1.5 + (line ? 6 : 2) || (t > (line ? 1000 : 550) && pace > first * 0.6); low = Math.min(low, pace);
+      if (!push) return; landed = 0;
+    }
+    const hold = (ms) => { stepAt = now; wait = ms; landed = dir; low = first = pace; wheelSum = 0; };
+    const foot = dn ? at >= last - 1 : at > last + 1;
+    if (foot || (L && (dn ? at < span - 1 : at > 0 && at <= span + 1))) { // free part
+      const edge = foot ? last : span, to = clamp(at + e.deltaY * [1, 16, innerHeight][e.deltaMode], foot ? last : 0, foot ? max : span);
+      if (foot && gap > 60 && size > 50) glideTo(to, 200); // one notch of a mouse wheel
+      else { halt(); if (foot || to < span - 1) document.documentElement.classList.add("free"); scrollTo({ top: to, behavior: "instant" }); }
+      if (to === edge) hold(foot ? 250 : 500);
+      return;
+    }
+    wheelSum += e.deltaY; if (Math.abs(wheelSum) < (line ? LINGER : 6)) return;
+    const y = scrollY, stops = $$(".snap, #grid a").map((n) => Math.min(max, Math.round(n.getBoundingClientRect().top + y)));
+    const to = dn ? stops.find((n) => n > y + 4) : stops.findLast((n) => n < y - 4);
+    if (to !== undefined) { hold(SNAP); glideTo(to, SNAP); }
   }, { passive: false });
 
   /* ---------- nav droplet: a spring that stretches as it travels ---------- */
@@ -175,11 +220,25 @@
   for (const a of $$("header nav a")) { a.addEventListener("pointerenter", () => aim(a)); a.addEventListener("focus", () => aim(a)); a.addEventListener("blur", () => aim()); }
   $("header nav").addEventListener("pointerleave", () => aim());
   const moveBlob = (dt, t) => {
-    blob.vx += ((blob.tx - blob.x) * 190 - blob.vx * 17) * dt; blob.x += blob.vx * dt;
-    blob.vw += ((blob.tw - blob.w) * 190 - blob.vw * 17) * dt; blob.w += blob.vw * dt;
-    const s = clamp(Math.abs(blob.vx) / 1600, 0, 0.45), k = calm ? 0 : 6, r = (i) => 50 + k * Math.sin(t * 1.6 + i * 1.9), b = $("#blob").style;
+    blob.vx += ((blob.tx - blob.x) * 190 - blob.vx * 19) * dt; blob.x += blob.vx * dt;
+    blob.vw += ((blob.tw - blob.w) * 190 - blob.vw * 19) * dt; blob.w += blob.vw * dt;
+    const s = clamp(Math.abs(blob.vx) / 2200, 0, 0.3), k = calm ? 0 : 4.5, r = (i) => 50 + k * Math.sin(t * 1.6 + i * 1.9), b = $("#blob").style;
     b.width = blob.w + "px"; b.transform = `translateX(${blob.x}px) scale(${1 + s},${1 - s * 0.6})`;
     b.borderRadius = `${26 + k * Math.sin(t)}px ${24 - k * Math.sin(t * 1.3)}px ${26 + k * Math.cos(t)}px ${24 + k * Math.sin(t * 0.8)}px/${r(0)}% ${r(1)}% ${r(2)}% ${r(3)}%`;
+  };
+
+  /* ---------- logo: under the pointer the mark turns to wet paint, then sets again ---------- */
+  const wet = { on: null, el: null, amt: 0 };
+  for (const a of $$(".logo")) {
+    a.addEventListener("pointerenter", (e) => { if (e.pointerType === "touch" || calm) return; if (wet.el && wet.el !== a) wet.el.firstElementChild.style.filter = ""; wet.on = wet.el = a; });
+    a.addEventListener("pointerleave", () => { wet.on = null; });
+  }
+  const moveLogo = (dt, t) => {
+    if (!wet.el) return;
+    wet.amt += ((wet.on ? 1 : 0) - wet.amt) * (1 - Math.exp(-dt * 4));
+    if (!wet.on && wet.amt < 0.01) { wet.el.firstElementChild.style.filter = ""; wet.el = null; wet.amt = 0; return; }
+    $("#wet-turn").setAttribute("values", (t * 70) % 360); $("#wet-pull").setAttribute("scale", 33 * wet.amt);
+    wet.el.firstElementChild.style.filter = "url(#wet)";
   };
 
   /* ---------- scroll line ---------- */
@@ -207,6 +266,8 @@
   const last = new Map(); let turn = 0, held = null, ink = 0, awake = 0;
   const wake = () => { awake = performance.now(); };
   const uvOf = (x, y) => [x / innerWidth, 1 - y / innerHeight];
+  // away from the hero the cursor leaves paint only on the intro line and About, never over the case studies. TRAIL has no green
+  const inky = () => view === "about" || (view === "work" && scrollY < $("#projects").offsetTop - innerHeight * 0.6);
   const stir = (id, x, y) => {
     wake();
     const now = performance.now(), p = uvOf(x, y), l = last.get(id); last.set(id, { p, now });
@@ -214,16 +275,16 @@
     const dt = Math.max((now - l.now) / 1000, 0.008), asp = innerWidth / innerHeight;
     let v = [((p[0] - l.p[0]) * asp) / dt, (p[1] - l.p[1]) / dt]; const sp = Math.hypot(...v); if (!sp) return;
     const lim = Math.min(1, 2.6 / sp); const home = view === "work" && up < 1; v = v.map((c) => c * lim * (home ? 0.36 : 0.5));
-    if (view === "project") return;
+    if (!home && !inky()) return;
     L.push(l.p, p, v, home ? 0.06 : 0.038); turn += sp * dt;
-    if (view !== "play" && !home) L.paint(l.p, p, HOME[Math.floor(turn * 1.1) % 5], 0.011 + Math.min(sp, 2) * 0.005, clamp(sp * 0.3, 0, 0.45));
+    if (!home) L.paint(l.p, p, TRAIL[Math.floor(turn * 1.1) % 4], 0.011 + Math.min(sp, 2) * 0.005, clamp(sp * 0.3, 0, 0.45));
   };
   addEventListener("pointermove", (e) => {
     if (e.pointerType === "touch") return;
     const c = (e.getCoalescedEvents?.() || []).slice(-3); for (const q of c.length ? c : [e]) stir("m", q.clientX, q.clientY);
     if (held) held.p = uvOf(e.clientX, e.clientY);
   }, { passive: true });
-  const stage = $(".stage"), pour = (x, y) => { held = { p: uvOf(x, y), c: HERO[ink++ % 4], t: 0 }; wake(); };
+  const stage = $(".stage"), pour = (x, y) => { if (!inky()) return; held = { p: uvOf(x, y), c: (up > 0.5 ? TRAIL : HERO)[ink++ % 4], t: 0 }; wake(); };
   stage.addEventListener("pointerdown", (e) => { if (e.pointerType !== "touch" && e.button === 0) pour(e.clientX, e.clientY); });
   for (const n of ["pointerup", "pointercancel", "blur"]) addEventListener(n, (e) => { if (e.pointerType !== "touch") held = null; });
   // touch: swiping scrolls and stirs, a still press pours
@@ -238,7 +299,7 @@
   stage.addEventListener("contextmenu", (e) => { if (held || press) e.preventDefault(); });
 
   /* ---------- pictures: which layer, where on screen ---------- */
-  const layers = new Map([0, 1, 2].map((i) => [i, { i, ia: 1, on: 1 }])); let nextLayer = 5;
+  const layers = new Map([0, 1, 2].map((i) => [i, { i, ia: 1, on: 1 }])); let nextLayer = 3;
   const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
   const layerOf = (src) => {
     if (!layers.has(src)) {
@@ -253,23 +314,32 @@
     for (const d of pics) {
       const r = d.getBoundingClientRect(); if (r.bottom < -80 || r.top > H + 400) continue;
       const l = layerOf(d._src); if (!l.on || r.top > H + 80) continue;
-      // each picture swells up out of the ink the first time it is seen
-      if (r.top < H * 0.92 && (d._in || 0) < 1) { d._in = Math.min(1, (d._in || 0) + (calm ? 1 : 0.022)); wake(); }
-      const g = 1 - (1 - (d._in || 0)) ** 3; if (g <= 0) continue;
       const [x, y, w, h] = spot(r), k = d._p.inks?.map(rgb) || [DEEP, DEEP, DEEP];
-      out.push({ rect: [x, y, w * g, h * g], info: [l.i, l.ia, Math.min(w, h) * g * (1 - g) + 22 / H, d._p.inks ? 1 : 0], a: k[0], b: k[1], c: k[2] });
+      out.push({ rect: [x, y, w, h], info: [l.i, l.ia, 22 / H, d._p.inks ? 1 : 0], a: k[0], b: k[1], c: k[2] });
     }
     return out;
   };
 
+  /* ---------- portrait: printed in the palette's darkest colour on cream ---------- */
+  load(PORTRAIT.src).then((im) => {
+    const c = el("canvas"), x = c.getContext("2d", { willReadFrequently: true }); c.width = im.width; c.height = im.height; x.drawImage(im, 0, 0);
+    const px = x.getImageData(0, 0, c.width, c.height), d = px.data, dark = rgb(D), light = rgb(C);
+    for (let i = 0; i < d.length; i += 4) {
+      const l = d[i] / 255, t = ease(clamp((l - 0.13) / 0.33)) * clamp((l - 0.04) / 0.88); // the darkest parts are solid ink, the wall is bare page
+      for (let j = 0; j < 3; j++) d[i + j] = 255 * (dark[j] + (light[j] - dark[j]) * t);
+    }
+    x.putImageData(px, 0, 0); $("#me").append(c);
+  }).catch((e) => console.warn("Could not load the portrait", e));
+
   /* ---------- main loop ---------- */
   let prev = performance.now(), lastY = 0, times = [], ready = false, odd = 0, loading = false, capped = false, born = 0, before = 0, cut = 0;
-  const fit = () => { L.budget = view === "work" && up < 1 ? 3.8e6 : 1.35e6; if (L.budget < 2e6 && L.scale < 0.72) L.quality(0.72); L.resize(innerWidth, innerHeight, Math.min(devicePixelRatio, 2)); };
+  const sharp = () => view === "work" && up < 1 ? 3.8e6 : 1.35e6;
+  const fit = () => { L.budget = sharp(); if (L.budget < 2e6 && L.scale < 0.72) L.quality(0.72); L.resize(innerWidth, innerHeight, Math.min(devicePixelRatio, 2)); };
   const size = () => { if (L) { fit(); drawName(); } blob.set = false; aim(); wake(); };
   const loop = (now) => {
     requestAnimationFrame(loop);
     const raw = (now - prev) / 1000, t = now / 1000; let dt = clamp(raw, 0.001, 0.033); prev = now;
-    moveBlob(dt, t); fl.t = t; flood?.draw(fl);
+    moveBlob(dt, t); moveLogo(dt, t);
     const y = scrollY, dy = y - lastY; lastY = y; if (dy) wake();
     const max = document.documentElement.scrollHeight - innerHeight;
     rail.classList.toggle("none", max < 40); rail.firstElementChild.style.transform = `scaleY(${max > 0 ? clamp(y / max) : 0})`;
@@ -280,7 +350,7 @@
     // rest when nobody is touching anything: half speed where paint drifts, a full stop elsewhere (home keeps drifting while it is on screen)
     const idle = now - awake;
     if (idle > 2500 && cut) { L.quality(Math.min(1, L.scale + cut)); fit(); cut = 0; times.length = 0; } // never rest halfway through a softness test
-    if (idle > 2500 && !held) { if (!((home && p < 0.85) || view === "about") || calm) { if (idle > 4500) return; } else { if (idle > 20000 && !home) return; odd ^= 1; if (odd) return; dt = Math.min(dt * 2, 0.033); } }
+    if (idle > 2500 && !held) { if (!(home && p < 0.96) || calm) { if (idle > 4500) return; } else { odd ^= 1; if (odd) return; dt = Math.min(dt * 2, 0.033); } }
     // if the machine struggles, soften slightly rather than drop frames. If softening does not help (some screens and
     // battery modes simply run at 30 frames a second) go back to sharp and leave it there
     else if (!capped && (born ||= now) && now - born > 700) {
@@ -295,17 +365,15 @@
       }
     }
 
-    // the paint follows the scroll with a little weight, and flows back into the name on the way up
-    const want = view === "work" ? clamp(p / 0.82) : 0; let go_ = (want - up) * (calm ? 1 : 1 - Math.exp(-dt * (want < up ? 6 : 4)));
-    if (!calm && y < span + innerHeight * 0.25) go_ = clamp(go_, -1.2 * dt, 0.75 * dt);
+    // the paint is tied to the scroll: it opens as far as the page has moved, waits there, and closes again on the way up
+    const want = view === "work" ? clamp(p / 0.96) : 0; const go_ = (want - up) * (calm ? 1 : 1 - Math.exp(-dt * 14)); // just enough weight to smooth out mouse wheel notches
     up += go_;
-    if (Math.abs(want - up) < 0.0015) up = want; else wake(); L.lift = up; if ((up < 1 && view === "work") !== L.budget > 2e6) fit();
+    if (Math.abs(want - up) < 0.0015) up = want; else wake(); L.lift = up; if (sharp() !== L.budget) fit();
     // on the home page the paint is thick: it stops soon after the hand does, then eases back into the name
-    L.ambient = calm || view === "about" ? 0 : home ? 0.04 : 0.008; L.drag = !home ? 1.1 : loading ? 0.9 : 6;
-    L.relax = home && p < 0.9 ? (loading ? 0.15 + 7 * ease(L.form) : 2.8) : view === "about" ? 0.75 : 1.6;
-    L.dyeFade = !home ? 0.9 : loading ? (L.pour > 0.7 ? 4.5 : 0.05) : up > 0 ? 3 : 0.9;
+    L.ambient = calm ? 0 : home ? 0.04 : 0.008; L.drag = !home ? 1.1 : loading ? 0.9 : 6;
+    L.relax = home && p < 0.9 ? (loading ? 0.15 + 7 * ease(L.form) : 2.8) : 1.6;
+    L.dyeFade = !home ? (inky() ? 0.9 : 6) : loading ? (L.pour > 0.7 ? 4.5 : 0.05) : up > 0 ? 3 : 0.9;
     if (held) { held.t += dt; L.drop(held.p, (0.0035 + 0.011 * Math.min(1, held.t)) * dt, held.c); if (Math.random() < 0.25) { const a = Math.random() * 6.3; L.push(held.p, [held.p[0] + Math.cos(a) * 0.02, held.p[1] + Math.sin(a) * 0.03], [Math.cos(a) * 0.22, Math.sin(a) * 0.22], 0.03); } wake(); }
-    L.me = view === "about" ? spot($("#me").getBoundingClientRect()) : [0, 0, 0, 0];
     L.flow = calm ? 0 : t; L.cards = cards(); L.frame(t, dt);
   };
   addEventListener("resize", size); document.addEventListener("visibilitychange", wake);
@@ -313,10 +381,10 @@
   /* ---------- first load: paint pours in, mixes, and settles into the name ---------- */
   const pause = (ms) => new Promise((r) => setTimeout(r, ms));
   const boot = async () => {
-    const r = parse(), home = r.view === "work", intro = L && flood && !calm; busy = true; shown = location.hash;
+    const r = parse(), home = r.view === "work", intro = L && !calm; busy = true; shown = location.hash;
     const late = pause(4000), fonts = Promise.allSettled(['40px "Dela Gothic One"', '500 17px "Instrument Sans"'].map((f) => Promise.race([document.fonts.load(f, "Anya"), late])));
-    const images = L ? [...ART.map((src, i) => [src, i]), [PORTRAIT.src, 3], [PORTRAIT.hold, 4]].map(([src, i]) => load(src).then((im) => [im, i])) : [];
-    const upload = async (gap) => { for (const j of images) { try { const [im, i] = await j; if (!L) return; L.setLayer(i, im); if (i < 3) flood?.setArt(i, im); } catch (e) { console.warn("Could not load a picture", e); } if (gap) await pause(gap); } wake(); };
+    const images = L ? [...ART.map((src, i) => [src, i])].map(([src, i]) => load(src).then((im) => [im, i])) : [];
+    const upload = async (gap) => { for (const j of images) { try { const [im, i] = await j; if (!L) return; L.setLayer(i, im); } catch (e) { console.warn("Could not load a picture", e); } if (gap) await pause(gap); } wake(); };
     const done = () => document.body.classList.add("poured", "ready");
     size(); requestAnimationFrame(loop);
     fonts.then(size); // the letters are repainted in the right typeface while the pour still hides them
@@ -344,8 +412,7 @@
       });
       loading = false; if (L) L.pour = L.form = 1; done(); await upload(90);
     } else {
-      mix_(r.view); await tween(1700, (x) => { fl.pour = Math.max(x, 1e-4); });
-      ready = true; done(); await tween(1300, (x) => { fl.lift = x; }); fl.pour = 0;
+      ready = true; done(); await fade(0, 1, 500);
     }
     busy = false; if (location.hash !== shown) go();
   };

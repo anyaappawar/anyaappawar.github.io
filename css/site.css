@@ -1,18 +1,19 @@
-:root{--page:#fff8ea;--deep:#100c33;--purple:#8380b6;--lilac:#c0b9dd;--olive:#b5b682;color-scheme:light}
+:root{--page:#fff8ea;--deep:#100c33;--purple:#bcbaeb;--lilac:#e2dff1;--olive:#b5b682;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
-html{background:var(--page);scrollbar-width:none}
+html{background:var(--page);cursor:var(--drop,auto);scrollbar-width:none}
 html::-webkit-scrollbar{display:none}
 body{margin:0;color:var(--deep);font:500 17px/1.6 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 [hidden]{display:none!important}
 h1,h2,h3{font-family:"Dela Gothic One",Impact,sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
 h1:focus{outline:0}
 a{color:inherit;text-underline-offset:.2em}
+a[href],button,#rail{cursor:var(--drop-on,pointer)}
 :focus-visible{outline:3px solid var(--deep);outline-offset:4px;border-radius:12px}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-#liquid{z-index:0}#flood{z-index:20;pointer-events:none;visibility:hidden}
+#liquid{z-index:0}
 main{position:relative;z-index:1}
 button,input{font:inherit;font-size:17px;min-height:48px;border-radius:26px}
-button{border:0;background:var(--deep);color:var(--page);font-weight:600;padding:0 26px;cursor:pointer}
+button{border:0;background:var(--deep);color:var(--page);font-weight:600;padding:0 26px}
 
 /* the first load opens on an empty page that the paint pours into */
 #load{position:fixed;margin:0;clip-path:inset(50%)}
@@ -22,48 +23,48 @@ header,main,#rail{transition:opacity .6s}
 body:not(.ready) header,body:not(.ready) main,body:not(.ready) #rail{opacity:0}
 
 header{position:fixed;z-index:10;top:18px;left:max(3vw,16px);right:max(3vw,16px);display:flex;justify-content:space-between;align-items:center;pointer-events:none}
-.logo{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:var(--page);box-shadow:0 0 0 2px var(--deep);pointer-events:auto}
-.logo img{width:34px;height:auto;display:block}
-header nav{position:relative;display:flex;padding:5px;border-radius:40px;background:var(--page);box-shadow:0 0 0 2px var(--deep);color:var(--deep);pointer-events:auto}
+.logo{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:var(--page);box-shadow:0 0 0 1.25px var(--deep);pointer-events:auto}
+.logo img{width:37px;height:auto;display:block}
+header nav{position:relative;display:flex;padding:5px;border-radius:40px;background:var(--page);box-shadow:0 0 0 1.25px var(--deep);color:var(--deep);pointer-events:auto}
 header nav a{position:relative;padding:10px clamp(16px,2.6vw,30px);min-height:44px;font-weight:600;text-decoration:none;transition:color .2s}
 header nav a.on{color:var(--page)}
 #blob{position:absolute;left:0;top:5px;bottom:5px;width:10px;background:var(--deep);will-change:transform,width}
 @media(min-width:800px){header nav{position:absolute;left:50%;transform:translateX(-50%)}}
 
 /* scroll line */
-#rail{position:fixed;z-index:11;top:0;right:0;bottom:0;width:26px;cursor:pointer;touch-action:none}
+#rail{position:fixed;z-index:11;top:0;right:0;bottom:0;width:26px;touch-action:none}
 #rail::before,#rail i{content:"";position:absolute;right:0;top:0;width:9px;height:100%}
 #rail::before{background:var(--lilac)}
-#rail i{background:var(--purple);transform-origin:top;transform:scaleY(0);transition:background .4s}
+#rail i{background:var(--deep);transform-origin:top;transform:scaleY(0);transition:background .4s}
 #rail:hover::before,#rail:hover i,#rail.on::before,#rail.on i{width:14px}
 #rail.none{display:none}
 
-/* home: every scroll lands on the name, the line, then one project at a time */
-html:has(body[data-view=work]){scroll-snap-type:y mandatory}
+/* home: the hero scrolls freely and can rest anywhere (site.js adds .free), then every scroll lands on one stop, and after the last project it is free again down to the footer */
+html:has(body[data-view=work]):not(.free){scroll-snap-type:y mandatory}
 .snap,#grid a{scroll-snap-align:start;scroll-snap-stop:always}
-body[data-view=work] footer{scroll-snap-align:end}
-.hero{position:relative;height:200vh;height:200svh}
-.snap{position:absolute;top:0;left:0;width:1px;height:1px;pointer-events:none}.snap.two{top:50%}
-.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.hero{position:relative;height:178vh;height:178svh} /* the part over 100 is how much scrolling opens the paint */
+.snap{position:absolute;top:0;left:0;width:1px;height:1px;pointer-events:none}.snap.two{top:calc(100% - 100vh);top:calc(100% - 100svh)}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .stage h1{position:absolute;left:4vw;bottom:4vh;opacity:0;font-size:12vw;pointer-events:none}
 #line{position:absolute;inset:0;display:grid;place-content:center;text-align:center;margin:0;padding:0 max(32px,calc(50% - 14em));font:400 clamp(20px,2.3vw,36px)/1.35 "Dela Gothic One",Impact,sans-serif;text-wrap:balance;opacity:0;pointer-events:none}
 
 .work,.project,.play{max-width:1400px;margin:auto;padding:14vh max(4vw,16px)}
 .work{padding-top:0;padding-bottom:0}
-.play h1{font-size:clamp(40px,7vw,96px);margin-bottom:6vh}
+.play h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden} /* unseen, but still read out by screen readers */
 #grid a{display:grid;grid-template-rows:minmax(0,1fr) auto auto;height:100vh;height:100svh;padding:96px 0 5vh;text-decoration:none}
 .pic{display:block;border-radius:22px}
 #grid h2{font-size:clamp(26px,3.4vw,48px);margin:24px 0 8px}
-#grid a:hover h2{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:.16em}
 #grid p{margin:0;font-size:clamp(17px,1.6vw,22px)}
 
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px;padding:48px max(4vw,16px)}
 footer nav{display:flex;flex-wrap:wrap;gap:6px clamp(18px,3vw,44px);font-weight:600}
-footer nav a{padding:10px 0}
+footer a{padding:10px 0;text-decoration:none;transition:opacity .2s}
+footer a:hover{opacity:.6}
+.name{font:400 clamp(20px,1.8vw,26px)/1.2 "Dela Gothic One",Impact,sans-serif}
 
-.play{padding-top:18vh}
+.play{padding-top:120px}
 #wall{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(24px,5vw,80px);align-items:center}
-#wall button{all:unset;display:block;cursor:zoom-in;grid-column:span 6}
+#wall button{all:unset;display:block;cursor:var(--drop-on,zoom-in);grid-column:span 6}
 #wall button:nth-child(3n+1){grid-column:1/span 8}
 #wall button:nth-child(3n+2){grid-column:2/span 5}
 #wall button:nth-child(3n){grid-column:7/span 6}
@@ -73,8 +74,9 @@ dialog[open]{display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-ite
 dialog img{max-width:100%;max-height:100%;object-fit:contain;align-self:center}
 dialog p{margin:0;font-weight:600}dialog div{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 
-.about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4vw;min-height:100vh;padding:0 max(6vw,40px) 0 0}
-#me{height:min(94vh,66vw);aspect-ratio:999/1400;align-self:end;justify-self:center;margin-top:6vh}
+.about{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:4vw;min-height:100vh;padding:0 max(3vw,40px) 0 max(6vw,40px)}
+#me{order:2;height:min(66vh,46vw);aspect-ratio:4/5;align-self:center;justify-self:center;margin-top:6vh;border-radius:4.7%/3.75%;box-shadow:0 0 0 1.25px var(--deep)}
+#me canvas{position:static;border-radius:inherit}
 .words{align-self:center;padding:14vh 0 8vh;max-width:33em;font-size:clamp(17px,1.4vw,21px)}
 .words h1{font-size:clamp(40px,5.6vw,88px)}
 .words p{margin:0 0 1.2em}.words .pro{margin:.5em 0 2em}
@@ -100,7 +102,7 @@ dialog p{margin:0;font-weight:600}dialog div{display:flex;flex-wrap:wrap;justify
 .steps li{flex:1 1 170px;padding:26px 24px;font-size:clamp(18px,1.7vw,25px);font-weight:600;color:var(--deep);background:var(--lilac);border-radius:44px 60px 48px 64px/56px 44px 62px 46px}
 .steps li:nth-child(even){background:var(--olive)}
 .screen{margin:0}.screen img{display:block;width:100%;height:auto;border-radius:22px}
-.screen.empty{display:grid;place-items:center;aspect-ratio:16/6;border-radius:22px;background:color-mix(in srgb,var(--lilac) 45%,var(--page));text-align:center;padding:24px}
+.screen.empty{display:grid;place-items:center;aspect-ratio:16/6;border-radius:22px;background:var(--lilac);text-align:center;padding:24px}
 .screen figcaption{margin-top:12px;font-size:15px}.screen.empty figcaption{margin:0;font-size:17px}
 .rise{opacity:0;transform:translateY(46px);transition:opacity 1s cubic-bezier(.2,.7,.2,1),transform 1.2s cubic-bezier(.2,.7,.2,1)}
 .rise.in{opacity:1;transform:none}
@@ -110,11 +112,11 @@ dialog p{margin:0;font-weight:600}dialog div{display:flex;flex-wrap:wrap;justify
 .no-gl{background:var(--page)}
 .no-gl .stage{background:var(--page) center/cover}.no-gl .stage h1{opacity:1;color:var(--deep)}
 .no-gl #line{position:static;opacity:1}.no-gl .stage{height:auto;position:static;padding:14vh 4vw;color:var(--deep)}.no-gl .hero{height:auto}.no-gl .snap.two{display:none}
-.no-gl .stage h1{position:static;margin-bottom:6vh}.no-gl #me{background:url(../assets/portrait.webp) center/contain no-repeat}
+.no-gl .stage h1{position:static;margin-bottom:6vh}
 
 @media(max-width:760px){
   #wall button:nth-child(n){grid-column:span 12}
-  .about{display:block;padding:0 max(16px,7vw)}#me{height:auto;width:min(82vw,56vh);margin:84px auto 0}.words{padding-top:5vh}
+  .about{display:block;padding:0 max(16px,7vw)}#me{height:auto;width:min(70vw,42vh);margin:100px auto 0}.words{padding-top:5vh}
   .chapter .text{width:100%}.screen.empty{aspect-ratio:4/3}
   #rail{width:18px}#rail::before,#rail i{width:6px}
 }
