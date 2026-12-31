@@ -9,13 +9,15 @@
   const { cream: C, dark: D, purple: P, lilac: V, green: G } = PALETTE;
   Object.entries({ page: C, deep: D, purple: P, lilac: V, olive: G }).forEach(([k, v]) => document.documentElement.style.setProperty("--" + k, v));
   // the cursor: a drop of paint whose rounded tip points. Links turn it light, drawn smaller because its dark outline shows and the cream one does not
-  const drop = (fill, line, size) => {
-    const at = (k) => { const c = el("canvas"), x = c.getContext("2d"); c.width = c.height = 32 * k; x.scale(k, k); x.translate(3, 3); x.rotate(-Math.PI / 4); x.scale(size, size);
+  const drop = (fill, line, size, turn = -Math.PI / 4, tipX = 3, tipY = 3) => {
+    const at = (k) => { const c = el("canvas"), x = c.getContext("2d"); c.width = c.height = 32 * k; x.scale(k, k); x.translate(tipX, tipY); x.rotate(turn); x.scale(size, size);
       const lean = Math.asin((6.8 - 1.7) / (16 - 1.5)); x.beginPath(); x.arc(0, 1.5, 1.7, Math.PI + lean, -lean); x.arc(0, 16, 6.8, -lean, Math.PI + lean); x.closePath();
       x.lineJoin = "round"; x.lineWidth = 3.4; x.strokeStyle = line; x.stroke(); x.fillStyle = fill; x.fill(); return `url("${c.toDataURL()}") ${k}x`; };
-    return `image-set(${at(1)}, ${at(2)}) 3 3`;
+    return `image-set(${at(1)}, ${at(2)}) ${tipX} ${tipY}`;
   };
   document.documentElement.style.setProperty("--drop", drop(D, C, 1.1) + ", auto"); document.documentElement.style.setProperty("--drop-on", drop(P, D, 0.925) + ", pointer");
+  // in the slideshow the drop lies on its side and points the way a click will go
+  document.documentElement.style.setProperty("--drop-left", drop(P, D, 1, -Math.PI / 2, 3, 16) + ", w-resize"); document.documentElement.style.setProperty("--drop-right", drop(P, D, 1, Math.PI / 2, 29, 16) + ", e-resize");
   const HOME = [P, V, C, G, V].map(rgb), HERO = [P, V, C, G].map(rgb), TRAIL = [P, V, C, V].map(rgb), DEEP = rgb(D);
   let L = null;
   try { // only recoloured covers are drawn by the graphics chip: 3 pictures built in, plus any image files among those
@@ -40,12 +42,16 @@
   }
   // each piece takes as many thin rows as it is tall, so pieces of any shape pack closely
   const fitted = new ResizeObserver((es) => { const gap = parseFloat(getComputedStyle($("#wall")).columnGap) || 0; for (const { target: b } of es) if (b.offsetHeight) b.style.gridRowEnd = `span ${Math.ceil(b.offsetHeight + gap)}`; });
+  // moving pieces loop silently, and only while they are on screen. With reduced motion they stay still here and get play controls in the slideshow
+  const playing = new IntersectionObserver((es) => es.forEach(({ target: v, isIntersecting }) => { if (isIntersecting) v.play().catch(() => {}); else v.pause(); }));
   GALLERY.forEach((g, i) => {
-    const b = el("button"), im = el("img"); b.type = "button"; b.setAttribute("aria-label", `View ${g.title || g.alt}, ${i + 1} of ${GALLERY.length}`);
-    im.loading = "lazy"; im.decoding = "async"; im.width = g.w; im.height = g.h; im.alt = ""; im.src = url(g.src);
+    const b = el("button"), im = el(g.video ? "video" : "img"); b.type = "button"; b.setAttribute("aria-label", `View ${g.title || g.alt}, ${i + 1} of ${GALLERY.length}`);
+    im.width = g.w; im.height = g.h;
+    if (g.video) { im.muted = im.loop = im.playsInline = true; im.preload = "none"; im.poster = g.src; im.src = g.video; im.tabIndex = -1; im.setAttribute("aria-hidden", "true"); if (!calm) playing.observe(im); }
+    else { im.loading = "lazy"; im.decoding = "async"; im.alt = ""; im.src = url(g.src); }
     b.append(im); if (g.title && !g.set) b.append(el("span", g.title)); if (g.wide) b.classList.add("wide"); b.onclick = () => view_(i);
     if (!g.set) { $("#wall").append(b); fitted.observe(b); return; }
-    if (GALLERY[i - 1]?.set !== g.set) { const box = el("div", "", "set wide"); box.append(el("div")); if (g.title) box.append(el("span", g.title)); $("#wall").append(box); fitted.observe(box); }
+    if (GALLERY[i - 1]?.set !== g.set) { const box = el("div", "", "set"); box.append(el("div")); if (g.title) box.append(el("span", g.title)); $("#wall").append(box); fitted.observe(box); }
     $("#wall").lastElementChild.firstElementChild.append(b);
   });
 
@@ -53,11 +59,19 @@
   let shownArt = 0;
   const view_ = (i) => {
     shownArt = (i + GALLERY.length) % GALLERY.length; const g = GALLERY[shownArt];
-    $("#v-img").src = url(g.src); $("#v-img").alt = g.alt || g.title; $("#v-title").textContent = g.title; $("#v-count").textContent = `${shownArt + 1} / ${GALLERY.length}`;
+    const im = $("#v-img"), v = $("#v-vid"); im.hidden = !!g.video; v.hidden = !g.video; v.pause();
+    if (g.video) { v.width = g.w; v.height = g.h; v.poster = g.src; v.src = g.video; v.setAttribute("aria-label", g.alt || g.title); v.muted = true; v.controls = calm; if (!calm) v.play().catch(() => {}); }
+    else { im.src = url(g.src); im.alt = g.alt || g.title; }
+    $("#v-title").textContent = g.title; $("#v-count").textContent = `${shownArt + 1} / ${GALLERY.length}`;
     for (const d of [1, -1]) new Image().src = url(GALLERY[(shownArt + d + GALLERY.length) % GALLERY.length].src); // have the neighbours ready
     if (!$("#viewer").open) { $("#viewer").showModal(); $("#v-next").focus({ focusVisible: false }); }
   };
   $("#v-prev").onclick = () => view_(shownArt - 1); $("#v-next").onclick = () => view_(shownArt + 1); $("#v-close").onclick = $("#to-wall").onclick = () => $("#viewer").close(); $("#to-show").onclick = () => view_(shownArt);
+  // the left half of the slideshow goes back and the right half goes on. The top bar, the title, the buttons and a video's own controls keep their usual clicks
+  const sideOf = (e) => e.target.closest("button, .views, p, video[controls]") || e.clientY < 86 ? 0 : e.clientX < innerWidth / 2 ? -1 : 1;
+  $("#viewer").addEventListener("pointermove", (e) => { $("#viewer").dataset.side = sideOf(e); });
+  $("#viewer").addEventListener("click", (e) => { const d = sideOf(e); if (d) view_(shownArt + d); });
+  $("#viewer").addEventListener("close", () => $("#v-vid").pause());
   $("#viewer").addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") view_(shownArt - 1); if (e.key === "ArrowRight") view_(shownArt + 1); });
 
   /* ---------- case studies: decrypted here, in the browser ---------- */
@@ -85,7 +99,7 @@
     }));
     $("#lock").hidden = true;
   };
-  $("#lock").addEventListener("submit", async (e) => {
+  $("#pw-form").addEventListener("submit", async (e) => {
     e.preventDefault(); const msg = $("#pw-msg"), p = current;
     if (!window.LOCKED?.items[p.slug]) { msg.textContent = "This case study isn't ready yet."; return; }
     if (!globalThis.crypto?.subtle) { msg.textContent = "This browser can't open it here. Try the site's https address."; return; }
@@ -96,8 +110,28 @@
       const c = await open_(p.slug); $("#pw").value = ""; msg.textContent = ""; if (current === p) tell(c);
     } catch { key = null; msg.textContent = "That password didn't work. Check it and try again."; }
   });
+  /* ---------- email: the footer link, and asking for the password ---------- */
+  for (const a of $$("[data-email]")) a.href = "mailto:" + EMAIL;
+  const askForm = $("#ask-form"), askMsg = $("#ask-msg"), askSend = $("#ask-send");
+  const askOpen = (on) => { askForm.hidden = !on; $("#ask").setAttribute("aria-expanded", on); };
+  $("#ask").onclick = () => { askMsg.textContent = ""; askOpen(askForm.hidden); if (!askForm.hidden) $("#from").focus(); };
+  askForm.addEventListener("submit", async (e) => {
+    e.preventDefault(); if (askSend.disabled) return;
+    const p = current, data = new FormData(askForm), from = data.get("email"), note = data.get("message").trim();
+    data.set("message", note); data.set("case study", p.title); data.set("_subject", "Case study access: " + p.title);
+    if (!note) { askMsg.textContent = "Please add a note first."; $("#note").focus(); return; } // only spaces
+    askSend.disabled = true; askMsg.textContent = "Sending…";
+    let ok = false;
+    try { ok = (await fetch(ACCESS_FORM, { method: "POST", body: data, headers: { Accept: "application/json" }, signal: AbortSignal.timeout?.(20000) })).ok; } catch {}
+    askSend.disabled = false; if (current !== p) return;
+    if (ok) { askForm.reset(); askOpen(false); askMsg.textContent = `Thank you for reaching out! I will get back to you at ${from}.`; return; }
+    // the note stays in the box, and goes along in the email instead
+    const a = el("a", "email me instead"), text = `Hi Anya,\r\n\r\nI'd like to request access to your case study "${p.title}".\r\n\r\n${note.replace(/\r?\n/g, "\r\n")}`;
+    a.href = `mailto:${EMAIL}?subject=${encodeURIComponent("Case study access: " + p.title)}&body=${encodeURIComponent(text)}`;
+    askMsg.replaceChildren("Your request didn't send. Try again, or ", a, ".");
+  });
   const fillProject = (p) => {
-    current = p; $("#p-title").textContent = p.title; $("#p-teaser").textContent = p.teaser;
+    current = p; askForm.reset(); askOpen(false); askMsg.textContent = ""; $("#p-title").textContent = p.title; $("#p-teaser").textContent = p.teaser;
     $("#story").replaceChildren(); $("#lock").hidden = false; $("#pw-msg").textContent = "";
     if (key) open_(p.slug).then((c) => current === p && tell(c)).catch(() => {});
     const next = PROJECTS[(PROJECTS.indexOf(p) + 1) % PROJECTS.length];
@@ -314,6 +348,8 @@
   const uvOf = (x, y) => [x / innerWidth, 1 - y / innerHeight];
   // away from the hero the cursor leaves paint only on the intro line and About, never over the case studies. TRAIL has no green
   const inky = () => view === "about" || (view === "work" && scrollY < $("#projects").offsetTop - innerHeight * 0.6);
+  // the footer takes paint on every page
+  const footer = $("footer"), footTop = () => footer.getBoundingClientRect().top;
   const FLUID = 0.34; // how far the cursor's paint runs and curls on those two pages: 0.5 is very fluid, 0.2 holds the line you drew
   const stir = (id, x, y) => {
     wake();
@@ -322,7 +358,7 @@
     const dt = Math.max((now - l.now) / 1000, 0.008), asp = innerWidth / innerHeight;
     let v = [((p[0] - l.p[0]) * asp) / dt, (p[1] - l.p[1]) / dt]; const sp = Math.hypot(...v); if (!sp) return;
     const lim = Math.min(1, 2.6 / sp); const home = view === "work" && up < 1; v = v.map((c) => c * lim * (home ? 0.36 : FLUID));
-    if (!home && !inky()) return;
+    if (!home && !inky() && y < footTop()) return;
     L.push(l.p, p, v, home ? 0.06 : 0.038); turn += sp * dt;
     if (!home) L.paint(l.p, p, TRAIL[Math.floor(turn * 1.1) % 4], 0.011 + Math.min(sp, 2) * 0.005, clamp(sp * 0.3, 0, 0.45));
   };
@@ -331,19 +367,26 @@
     const c = (e.getCoalescedEvents?.() || []).slice(-3); for (const q of c.length ? c : [e]) stir("m", q.clientX, q.clientY);
     if (held) held.p = uvOf(e.clientX, e.clientY);
   }, { passive: true });
-  const stage = $(".stage"), pour = (x, y) => { if (!inky()) return; held = { p: uvOf(x, y), c: (up > 0.5 ? TRAIL : HERO)[ink++ % 4], t: 0 }; wake(); };
-  stage.addEventListener("pointerdown", (e) => { if (e.pointerType !== "touch" && e.button === 0) pour(e.clientX, e.clientY); });
+  const stage = $(".stage"), pour = (x, y) => {
+    const foot = y >= footTop(); if (!foot && !inky()) return;
+    // cream would not show on the cream footer, so it pours only the two purples there
+    held = { p: uvOf(x, y), c: foot ? [P, V].map(rgb)[ink++ % 2] : (up > 0.5 ? TRAIL : HERO)[ink++ % 4], t: 0 }; wake();
+  };
+  const onLink = (e) => e.target.closest("a[href]"); // links keep their usual press
+  for (const n of [stage, footer]) n.addEventListener("pointerdown", (e) => { if (e.pointerType !== "touch" && e.button === 0 && !onLink(e)) pour(e.clientX, e.clientY); });
   for (const n of ["pointerup", "pointercancel", "blur"]) addEventListener(n, (e) => { if (e.pointerType !== "touch") held = null; });
   // touch: swiping scrolls and stirs, a still press pours
   let press = 0, start = null;
-  stage.addEventListener("touchstart", (e) => { const q = e.touches[0]; start = [q.clientX, q.clientY]; clearTimeout(press); press = setTimeout(() => pour(...start), 260); }, { passive: true });
-  stage.addEventListener("touchmove", (e) => {
+  for (const n of [stage, footer]) {
+  n.addEventListener("touchstart", (e) => { const q = e.touches[0]; start = [q.clientX, q.clientY]; clearTimeout(press); if (!onLink(e)) press = setTimeout(() => pour(...start), 260); }, { passive: true });
+  n.addEventListener("touchmove", (e) => {
     const q = e.touches[0];
     if (held) { e.preventDefault(); held.p = uvOf(q.clientX, q.clientY); } else if (Math.hypot(q.clientX - start[0], q.clientY - start[1]) > 9) clearTimeout(press);
   }, { passive: false });
+  n.addEventListener("contextmenu", (e) => { if (held || (press && !onLink(e))) e.preventDefault(); });
+  }
   addEventListener("touchmove", (e) => { for (const c of e.changedTouches) stir("t" + c.identifier, c.clientX, c.clientY); }, { passive: true });
   for (const n of ["touchend", "touchcancel"]) addEventListener(n, (e) => { clearTimeout(press); held = null; for (const c of e.changedTouches) last.delete("t" + c.identifier); }, { passive: true });
-  stage.addEventListener("contextmenu", (e) => { if (held || press) e.preventDefault(); });
 
   /* ---------- pictures: which layer, where on screen ---------- */
   const layers = new Map([0, 1, 2].map((i) => [i, { i, ia: 1, on: 1 }])); let nextLayer = 3;
@@ -419,7 +462,7 @@
     // on the home page the paint is thick: it stops soon after the hand does, then eases back into the name
     L.ambient = calm ? 0 : home ? 0.04 : 0.005; L.drag = !home ? 1.8 : loading ? 0.9 : 6;
     L.relax = home && p < 0.9 ? (loading ? 0.15 + 7 * ease(L.form) : 2.8) : 1.6;
-    L.dyeFade = !home ? (inky() ? 0.9 : 6) : loading ? (L.pour > 0.7 ? 4.5 : 0.05) : up > 0 ? 3 : 0.9;
+    L.dyeFade = !home ? (inky() || footTop() < innerHeight ? 0.9 : 6) : loading ? (L.pour > 0.7 ? 4.5 : 0.05) : up > 0 ? 3 : 0.9;
     if (held) { held.t += dt; L.drop(held.p, (0.0035 + 0.011 * Math.min(1, held.t)) * dt, held.c); if (Math.random() < 0.25) { const a = Math.random() * 6.3; L.push(held.p, [held.p[0] + Math.cos(a) * 0.02, held.p[1] + Math.sin(a) * 0.03], [Math.cos(a) * 0.22, Math.sin(a) * 0.22], 0.03); } wake(); }
     L.flow = calm ? 0 : t; L.cards = cards(); L.frame(t, dt);
   };

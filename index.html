@@ -64,11 +64,24 @@
     <article class="project">
       <h1 tabindex="-1" id="p-title"></h1>
       <p id="p-teaser"></p>
-      <form id="lock">
-        <label for="pw">This case study is private. Enter the password to read it.</label>
-        <div><input id="pw" type="password" autocomplete="off" required><button>Open</button></div>
-        <p id="pw-msg" role="status"></p>
-      </form>
+      <div id="lock">
+        <p class="nda">This work is under NDA, so the case study is password protected.</p>
+        <form id="pw-form">
+          <label for="pw">Enter the password to read it.</label>
+          <div><input id="pw" type="password" autocomplete="off" required><button>Open</button></div>
+          <p id="pw-msg" role="status"></p>
+        </form>
+        <p class="ask">Don't have the password? <button type="button" id="ask" aria-expanded="false" aria-controls="ask-form">Request access</button></p>
+        <form id="ask-form" hidden>
+          <label for="from">Your email</label>
+          <input id="from" name="email" type="email" autocomplete="email" maxlength="200" required>
+          <label for="note">Add a note</label>
+          <textarea id="note" name="message" rows="4" maxlength="3000" required placeholder="Who you are and what you'd like to see"></textarea>
+          <input name="_gotcha" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
+          <button id="ask-send">Send request</button>
+        </form>
+        <p id="ask-msg" role="status"></p>
+      </div>
       <div id="story"></div>
       <p class="next"><a href="#work">All work</a><a id="p-next" href="#work"></a></p>
     </article>
@@ -76,7 +89,7 @@
 
   <footer>
     <a class="name" href="#work" data-home>Anya Pawar</a>
-    <nav aria-label="Footer"><a href="#work">Work</a><a href="#play">Play</a><a href="#about">About</a><!-- EDIT ME: to switch the resume on, replace the next tag with <a href="assets/resume.pdf" target="_blank"> --><a role="link" aria-disabled="true">Resume</a><a href="https://www.linkedin.com/in/anyapawar">LinkedIn</a></nav>
+    <nav aria-label="Footer"><a href="#work">Work</a><a href="#play">Play</a><a href="#about">About</a><!-- EDIT ME: to switch the resume on, replace the next tag with <a href="assets/resume.pdf" target="_blank"> --><a role="link" aria-disabled="true">Resume</a><a href="https://www.linkedin.com/in/anyapawar">LinkedIn</a><a data-email>Email</a></nav>
   </footer>
 </main>
 
@@ -85,6 +98,7 @@
   <button type="button" class="ico" id="v-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <button type="button" class="ico" id="v-prev" aria-label="Previous piece"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
   <img id="v-img" alt="">
+  <video id="v-vid" muted loop playsinline hidden></video>
   <button type="button" class="ico" id="v-next" aria-label="Next piece"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <p aria-live="polite"><span id="v-title"></span> <small id="v-count"></small></p>
 </dialog>
