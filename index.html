@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Anya Pawar</title>
+<meta name="claude:search" content="Portfolio website for Anya Pawar, a product designer, with Work, Play and About pages. Paint pours in to form an interactive ink painting that mixes under the cursor and lifts away on scroll to reveal two password-protected case studies. Play is a liquid art gallery and About is a portrait woven into flowing contour lines.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Instrument+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body data-view="work">
+<canvas id="liquid" aria-hidden="true"></canvas>
+
+<header>
+  <a class="logo" href="#work" data-home aria-label="Anya Pawar, home"><img src="assets/logo.png" alt="" width="170" height="192"></a>
+  <nav aria-label="Main">
+    <i id="blob" aria-hidden="true"></i>
+    <a href="#work" data-nav="work">Work</a>
+    <a href="#play" data-nav="play">Play</a>
+    <a href="#about" data-nav="about">About</a>
+  </nav>
+</header>
+
+<main>
+  <div data-page="work">
+    <section class="hero">
+      <i class="snap" aria-hidden="true"></i><i class="snap two" aria-hidden="true"></i>
+      <div class="stage">
+        <h1 tabindex="-1">Anya Pawar</h1>
+        <p id="line">I'm an artist turned developer turned product designer, working on open banking digital experiences for Mastercard.</p>
+      </div>
+    </section>
+    <section class="work" id="projects" aria-label="Projects">
+      <div id="grid"></div>
+    </section>
+  </div>
+
+  <div data-page="play" hidden>
+    <section class="play">
+      <h1 tabindex="-1">Play</h1>
+      <div id="wall"></div>
+    </section>
+  </div>
+
+  <div data-page="about" hidden>
+    <section class="about">
+      <div id="me" role="img" aria-label="Portrait of Anya smiling, seated, in a black shirt covered in flowing white lines"></div>
+      <div class="words">
+        <h1 tabindex="-1">Hi, I'm Anya</h1>
+        <p class="pro">(she/her)</p>
+        <p>As a natural generalist, I found my home with product design, allowing me to pursue my interests in business, tech, psychology, &amp; art. With a background in coding and product strategy, my design approach is rooted in research, data-based decisions, and systems thinking.</p>
+        <p>Currently, I'm developing open banking solutions for <a href="https://developer.mastercard.com/">Connect</a> at Mastercard.</p>
+        <p>When I'm not hunched over my screen, I spend my time tinkering with art supplies, finding the next best oceanside destination, chasing live music, and entertaining my cat.</p>
+        <p class="more"><a href="#play">More art?</a></p>
+      </div>
+    </section>
+  </div>
+
+  <div data-page="project" hidden>
+    <article class="project">
+      <h1 tabindex="-1" id="p-title"></h1>
+      <p id="p-teaser"></p>
+      <form id="lock">
+        <label for="pw">This case study is private. Enter the password to read it.</label>
+        <div><input id="pw" type="password" autocomplete="off" required><button>Open</button></div>
+        <p id="pw-msg" role="status"></p>
+      </form>
+      <div id="story"></div>
+      <p class="next"><a href="#work">All work</a><a id="p-next" href="#work"></a></p>
+    </article>
+  </div>
+
+  <footer>
+    <a class="logo" href="#work" data-home aria-label="Anya Pawar, home"><img src="assets/logo.png" alt="" width="170" height="192"></a>
+    <nav aria-label="Footer"><a href="#work">Work</a><a href="#play">Play</a><a href="#about">About</a><a href="https://www.linkedin.com/in/anyapawar">LinkedIn</a></nav>
+  </footer>
+</main>
+
+<dialog id="viewer" aria-label="Artwork">
+  <img id="v-img" alt="">
+  <p id="v-title"></p>
+  <div><button type="button" id="v-prev">Previous</button><button type="button" id="v-next">Next</button><button type="button" id="v-close">Close</button></div>
+</dialog>
+
+<div id="rail" aria-hidden="true"><i></i></div>
+<canvas id="flood" aria-hidden="true"></canvas>
+<p id="load" role="status">Loading</p>
+
+<script src="js/art.js"></script>
+<script src="js/portrait.js"></script>
+<script src="js/content.js"></script>
+<script src="js/locked.js"></script>
+<script src="js/liquid.js"></script>
+<script src="js/flood.js"></script>
+<script src="js/site.js"></script>
+</body>
+</html>

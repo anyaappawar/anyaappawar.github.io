@@ -1,0 +1,121 @@
+:root{--page:#fff8ea;--deep:#100c33;--purple:#8380b6;--lilac:#c0b9dd;--olive:#b5b682;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--page);scrollbar-width:none}
+html::-webkit-scrollbar{display:none}
+body{margin:0;color:var(--deep);font:500 17px/1.6 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:"Dela Gothic One",Impact,sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+h1:focus{outline:0}
+a{color:inherit;text-underline-offset:.2em}
+:focus-visible{outline:3px solid var(--deep);outline-offset:4px;border-radius:12px}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#liquid{z-index:0}#flood{z-index:20;pointer-events:none;visibility:hidden}
+main{position:relative;z-index:1}
+button,input{font:inherit;font-size:17px;min-height:48px;border-radius:26px}
+button{border:0;background:var(--deep);color:var(--page);font-weight:600;padding:0 26px;cursor:pointer}
+
+/* the first load opens on an empty page that the paint pours into */
+#load{position:fixed;margin:0;clip-path:inset(50%)}
+body.ready #load{display:none}
+body:not(.poured) #liquid{visibility:hidden}
+header,main,#rail{transition:opacity .6s}
+body:not(.ready) header,body:not(.ready) main,body:not(.ready) #rail{opacity:0}
+
+header{position:fixed;z-index:10;top:18px;left:max(3vw,16px);right:max(3vw,16px);display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.logo{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:var(--page);box-shadow:0 0 0 2px var(--deep);pointer-events:auto}
+.logo img{width:34px;height:auto;display:block}
+header nav{position:relative;display:flex;padding:5px;border-radius:40px;background:var(--page);box-shadow:0 0 0 2px var(--deep);color:var(--deep);pointer-events:auto}
+header nav a{position:relative;padding:10px clamp(16px,2.6vw,30px);min-height:44px;font-weight:600;text-decoration:none;transition:color .2s}
+header nav a.on{color:var(--page)}
+#blob{position:absolute;left:0;top:5px;bottom:5px;width:10px;background:var(--deep);will-change:transform,width}
+@media(min-width:800px){header nav{position:absolute;left:50%;transform:translateX(-50%)}}
+
+/* scroll line */
+#rail{position:fixed;z-index:11;top:0;right:0;bottom:0;width:26px;cursor:pointer;touch-action:none}
+#rail::before,#rail i{content:"";position:absolute;right:0;top:0;width:9px;height:100%}
+#rail::before{background:var(--lilac)}
+#rail i{background:var(--purple);transform-origin:top;transform:scaleY(0);transition:background .4s}
+#rail:hover::before,#rail:hover i,#rail.on::before,#rail.on i{width:14px}
+#rail.none{display:none}
+
+/* home: every scroll lands on the name, the line, then one project at a time */
+html:has(body[data-view=work]){scroll-snap-type:y mandatory}
+.snap,#grid a{scroll-snap-align:start;scroll-snap-stop:always}
+body[data-view=work] footer{scroll-snap-align:end}
+.hero{position:relative;height:200vh;height:200svh}
+.snap{position:absolute;top:0;left:0;width:1px;height:1px;pointer-events:none}.snap.two{top:50%}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.stage h1{position:absolute;left:4vw;bottom:4vh;opacity:0;font-size:12vw;pointer-events:none}
+#line{position:absolute;inset:0;display:grid;place-content:center;text-align:center;margin:0;padding:0 max(32px,calc(50% - 14em));font:400 clamp(20px,2.3vw,36px)/1.35 "Dela Gothic One",Impact,sans-serif;text-wrap:balance;opacity:0;pointer-events:none}
+
+.work,.project,.play{max-width:1400px;margin:auto;padding:14vh max(4vw,16px)}
+.work{padding-top:0;padding-bottom:0}
+.play h1{font-size:clamp(40px,7vw,96px);margin-bottom:6vh}
+#grid a{display:grid;grid-template-rows:minmax(0,1fr) auto auto;height:100vh;height:100svh;padding:96px 0 5vh;text-decoration:none}
+.pic{display:block;border-radius:22px}
+#grid h2{font-size:clamp(26px,3.4vw,48px);margin:24px 0 8px}
+#grid a:hover h2{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:.16em}
+#grid p{margin:0;font-size:clamp(17px,1.6vw,22px)}
+
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px;padding:48px max(4vw,16px)}
+footer nav{display:flex;flex-wrap:wrap;gap:6px clamp(18px,3vw,44px);font-weight:600}
+footer nav a{padding:10px 0}
+
+.play{padding-top:18vh}
+#wall{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(24px,5vw,80px);align-items:center}
+#wall button{all:unset;display:block;cursor:zoom-in;grid-column:span 6}
+#wall button:nth-child(3n+1){grid-column:1/span 8}
+#wall button:nth-child(3n+2){grid-column:2/span 5}
+#wall button:nth-child(3n){grid-column:7/span 6}
+#wall button:focus-visible{outline:3px solid var(--deep);outline-offset:6px}
+dialog{border:0;padding:0;max-width:none;max-height:none;width:100%;height:100%;background:var(--page);color:var(--deep)}
+dialog[open]{display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;gap:14px;padding:24px 20px}
+dialog img{max-width:100%;max-height:100%;object-fit:contain;align-self:center}
+dialog p{margin:0;font-weight:600}dialog div{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+
+.about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4vw;min-height:100vh;padding:0 max(6vw,40px) 0 0}
+#me{height:min(94vh,66vw);aspect-ratio:999/1400;align-self:end;justify-self:center;margin-top:6vh}
+.words{align-self:center;padding:14vh 0 8vh;max-width:33em;font-size:clamp(17px,1.4vw,21px)}
+.words h1{font-size:clamp(40px,5.6vw,88px)}
+.words p{margin:0 0 1.2em}.words .pro{margin:.5em 0 2em}
+.more{font-size:clamp(22px,2.2vw,30px);font-weight:600}
+
+.project{padding-top:22vh}
+.project>h1{font-size:clamp(36px,6.4vw,104px);max-width:12em}
+#p-teaser{font-size:clamp(19px,2vw,28px);margin:24px 0 9vh}
+#lock{max-width:560px;padding:32px;border-radius:26px;background:var(--lilac);color:var(--deep)}
+#lock label{display:block;font-weight:600;margin-bottom:16px}
+#lock div{display:flex;gap:10px}
+#lock input{flex:1;border:2px solid var(--deep);background:var(--page);color:var(--deep);padding:0 20px}
+#lock button{background:var(--deep);color:var(--page)}
+#pw-msg{margin:14px 0 0}#pw-msg:empty{display:none}
+.opening{font:400 clamp(34px,6vw,96px)/1.1 "Dela Gothic One",Impact,sans-serif;margin:0 0 10vh;text-wrap:balance}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:28px 40px;margin:0 0 16vh;padding:0}
+.facts dt{opacity:.8;font-size:15px}.facts dd{margin:4px 0 0;font-size:clamp(17px,1.5vw,21px);font-weight:600}
+.chapter{margin-bottom:20vh}
+.chapter h2{font-size:clamp(32px,5.2vw,80px);max-width:14em;margin-bottom:5vh}
+.chapter .text{display:grid;gap:1.1em;margin:0 0 7vh auto;max-width:34em;width:min(100%,62%);font-size:clamp(18px,1.6vw,24px)}
+.chapter .text p{margin:0}
+.steps{list-style:none;display:flex;flex-wrap:wrap;gap:12px;margin:0 0 6vh;padding:0}
+.steps li{flex:1 1 170px;padding:26px 24px;font-size:clamp(18px,1.7vw,25px);font-weight:600;color:var(--deep);background:var(--lilac);border-radius:44px 60px 48px 64px/56px 44px 62px 46px}
+.steps li:nth-child(even){background:var(--olive)}
+.screen{margin:0}.screen img{display:block;width:100%;height:auto;border-radius:22px}
+.screen.empty{display:grid;place-items:center;aspect-ratio:16/6;border-radius:22px;background:color-mix(in srgb,var(--lilac) 45%,var(--page));text-align:center;padding:24px}
+.screen figcaption{margin-top:12px;font-size:15px}.screen.empty figcaption{margin:0;font-size:17px}
+.rise{opacity:0;transform:translateY(46px);transition:opacity 1s cubic-bezier(.2,.7,.2,1),transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.rise.in{opacity:1;transform:none}
+.next{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;margin:10vh 0 0;font-size:clamp(18px,2vw,26px);font-weight:600}
+
+/* without WebGL the pages still read */
+.no-gl{background:var(--page)}
+.no-gl .stage{background:var(--page) center/cover}.no-gl .stage h1{opacity:1;color:var(--deep)}
+.no-gl #line{position:static;opacity:1}.no-gl .stage{height:auto;position:static;padding:14vh 4vw;color:var(--deep)}.no-gl .hero{height:auto}.no-gl .snap.two{display:none}
+.no-gl .stage h1{position:static;margin-bottom:6vh}.no-gl #me{background:url(../assets/portrait.webp) center/contain no-repeat}
+
+@media(max-width:760px){
+  #wall button:nth-child(n){grid-column:span 12}
+  .about{display:block;padding:0 max(16px,7vw)}#me{height:auto;width:min(82vw,56vh);margin:84px auto 0}.words{padding-top:5vh}
+  .chapter .text{width:100%}.screen.empty{aspect-ratio:4/3}
+  #rail{width:18px}#rail::before,#rail i{width:6px}
+}
+@media(prefers-reduced-motion:reduce){.rise{opacity:1;transform:none;transition:none}}
