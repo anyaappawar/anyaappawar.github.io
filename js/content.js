@@ -17,9 +17,43 @@ window.PROJECTS = [
     cover: "assets/cover-global-open-banking.svg" }
 ];
 
-// The Play gallery. w and h are the picture's proportions.
+// The Play gallery. w and h are the picture's proportions. Add wide: true to make a piece twice as wide.
+// Neighbours with the same set name sit together, small, in one row under one title.
 window.GALLERY = [
-  { src: 0, title: "Pen & ink & wine & madness", w: 1, h: 1 },
-  { src: 1, title: "Pen & ink & wine & madness", w: 1, h: 1 },
-  { src: 2, title: "Pen & ink & wine & madness", w: 1, h: 1 }
+  { src: "assets/art/fabric-face.webp", title: "Graphic Collage", alt: "A face pieced together from patterned fabric", w: 1054, h: 1600 },
+  { src: "assets/art/patchwork-trio.webp", title: "Upcycled clothing + creative direction", alt: "Three women in patchwork clothing in front of a denim quilt", w: 1280, h: 1600 },
+  { src: "assets/art/icky.webp", title: "Logo design", alt: "Icky logo, dripping pink and green letters on blue", w: 1600, h: 1600 },
+  { src: "assets/art/dark-shawl.webp", title: "Oil painting", alt: "Painted portrait of a woman in a dark shawl", w: 1298, h: 1600 },
+  { src: "assets/art/anglerfish.webp", title: "Illustration", alt: "Black and white drawing of an anglerfish with glasses and braces", w: 1080, h: 1080, set: "animals" },
+  { src: "assets/art/curlers.webp", title: "Illustration", alt: "Black and white drawing of a wide-eyed animal wearing hair curlers", w: 1080, h: 1080, set: "animals" },
+  { src: "assets/art/bird-lashes.webp", title: "Illustration", alt: "Black and white drawing of a bird with long eyelashes", w: 1080, h: 1080, set: "animals" },
+  { src: "assets/art/painted-violin.webp", title: "Painting on violin", alt: "A violin painted with musical instruments in blues and greens", w: 600, h: 1600 },
+  { src: "assets/art/glitch-orange.webp", title: "Digital collage", alt: "Abstract digital artwork breaking into blue and red fragments on orange", w: 1080, h: 1023 },
+  { src: "assets/art/charcoal-portrait.webp", title: "Charcoal drawing", alt: "Charcoal portrait of a woman with short hair looking to the side", w: 1357, h: 1600 },
+  { src: "assets/art/oakao.webp", title: "Logo design", alt: "Oakao logo, white letters on deep purple", w: 1600, h: 1600 },
+  { src: 0, title: "Digital texture experiment", w: 1, h: 1 },
+  { src: "assets/art/ink-saree.webp", title: "Hand painting on saree", alt: "Woman wearing a black and white draped saree", w: 1067, h: 1600 },
+  { src: "assets/art/by-the-river.webp", title: "Soft pastel drawing", alt: "Pastel drawing of a woman sitting by a river with a bridge behind her", w: 1600, h: 1229 },
+  { src: "assets/art/dragon.webp", title: "Graphic design", alt: "Pale blue dragon on deep red", w: 1384, h: 1384 },
+  { src: "assets/art/dress-on-grass.webp", title: "Photography", alt: "Person in a blue and white dress lying on green grass, seen from above", w: 1600, h: 1067 },
+  { src: "assets/art/snow-drop.webp", title: "Logo design", alt: "Snow Drop logo with snowy mountains and pine trees", w: 1452, h: 1266 },
+  { src: "assets/art/violinist.webp", title: "Charcoal drawing", alt: "Charcoal drawing of hands playing a violin", w: 1600, h: 1092 },
+  { src: "assets/art/patchwork-top.webp", title: "Upcycled top", alt: "Woman wearing a patchwork top", w: 1066, h: 1600 },
+  { src: "assets/art/ex-libris.webp", title: "Stamp", alt: "Ex Libris Anya bookplate print with a bird", w: 1440, h: 1440 },
+  { src: 1, title: "Digital texture experiment", w: 1, h: 1 },
+  { src: "assets/art/two-faces.webp", title: "Knife painting portraits", alt: "Two painted portraits side by side in bright colours", w: 1600, h: 995, wide: true },
+  { src: "assets/art/pastel-figure.webp", title: "Soft pastel drawing", alt: "Pastel drawing of a seated nude figure in lilac and yellow", w: 1080, h: 888 },
+  { src: "assets/art/the-betrothed.webp", title: "Logo design", alt: "The Betrothed logo in white script on black", w: 1600, h: 1600 },
+  { src: "assets/art/letter-w.webp", title: "Typography exploration", alt: "Wall of black and white photographs and letter Ws", w: 900, h: 1600 },
+  { src: "assets/art/red-drape.webp", title: "Top I made and photographed", alt: "Woman in a sheer red draped top in warm sunlight", w: 1067, h: 1600 },
+  { src: "assets/art/glitch-pink.webp", title: "Digital collage", alt: "Abstract digital artwork breaking into green and purple fragments on pink", w: 1080, h: 1023 },
+  { src: "assets/art/woman-drinking.webp", title: "Charcoal drawing", alt: "Charcoal drawing of a woman drinking from a bottle at a table of food", w: 1080, h: 1350 },
+  { src: "assets/art/dali.webp", title: "Logo design", alt: "Dali haircuts and shaves logo with a curled moustache", w: 1600, h: 1067 },
+  { src: 2, title: "Digital texture experiment", w: 1, h: 1 },
+  { src: "assets/art/couple-and-flame.webp", title: "Graphic illustration", alt: "Illustration of a couple in greys with an orange flame between them", w: 1400, h: 1048 },
+  { src: "assets/art/swirling-faces.webp", title: "Acrylic painting", alt: "Abstract painting of swirling shapes in blues, browns and creams", w: 1600, h: 787 },
+  { src: "assets/art/dlc.webp", title: "Logo design", alt: "DLC logo in white geometric letters on black", w: 1597, h: 1600 },
+  { src: "assets/art/seated-line-figure.webp", title: "Continuous contour line drawing", alt: "White line drawing on black of a seated figure from behind", w: 1080, h: 1080 },
+  { src: "assets/art/cumulus.webp", title: "Logo design", alt: "Cumulus logo with a blue cloud, shown with its construction lines", w: 1047, h: 698 },
+  { src: "assets/art/seated-figure-cutout.webp", title: "Oil painting still life sketch", alt: "Painting of a figure seated in a wooden chair, in reds, blues and yellows", w: 1080, h: 1080 }
 ];

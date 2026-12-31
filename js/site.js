@@ -8,14 +8,14 @@
   // every colour comes from PALETTE in content.js
   const { cream: C, dark: D, purple: P, lilac: V, green: G } = PALETTE;
   Object.entries({ page: C, deep: D, purple: P, lilac: V, olive: G }).forEach(([k, v]) => document.documentElement.style.setProperty("--" + k, v));
-  // the cursor: a drop of paint whose tip points. Links turn it light
+  // the cursor: a drop of paint whose rounded tip points. Links turn it light, drawn smaller because its dark outline shows and the cream one does not
   const drop = (fill, line, size) => {
     const at = (k) => { const c = el("canvas"), x = c.getContext("2d"); c.width = c.height = 32 * k; x.scale(k, k); x.translate(3, 3); x.rotate(-Math.PI / 4); x.scale(size, size);
-      x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(2, 7, 7.5, 10, 7.5, 16.5); x.arc(0, 16.5, 7.5, 0, Math.PI); x.bezierCurveTo(-7.5, 10, -2, 7, 0, 0); x.closePath();
+      const lean = Math.asin((6.8 - 1.7) / (16 - 1.5)); x.beginPath(); x.arc(0, 1.5, 1.7, Math.PI + lean, -lean); x.arc(0, 16, 6.8, -lean, Math.PI + lean); x.closePath();
       x.lineJoin = "round"; x.lineWidth = 3.4; x.strokeStyle = line; x.stroke(); x.fillStyle = fill; x.fill(); return `url("${c.toDataURL()}") ${k}x`; };
     return `image-set(${at(1)}, ${at(2)}) 3 3`;
   };
-  document.documentElement.style.setProperty("--drop", drop(D, C, 1) + ", auto"); document.documentElement.style.setProperty("--drop-on", drop(P, D, 1.15) + ", pointer");
+  document.documentElement.style.setProperty("--drop", drop(D, C, 1.1) + ", auto"); document.documentElement.style.setProperty("--drop-on", drop(P, D, 0.925) + ", pointer");
   const HOME = [P, V, C, G, V].map(rgb), HERO = [P, V, C, G].map(rgb), TRAIL = [P, V, C, V].map(rgb), DEEP = rgb(D);
   let L = null;
   try { // only recoloured covers are drawn by the graphics chip: 3 pictures built in, plus any image files among those
@@ -38,19 +38,26 @@
   for (const p of PROJECTS) {
     const a = el("a"); a.href = "#" + p.slug; a.append(pic(p, p.cover), el("h2", p.title), el("p", p.teaser)); $("#grid").append(a);
   }
+  // each piece takes as many thin rows as it is tall, so pieces of any shape pack closely
+  const fitted = new ResizeObserver((es) => { const gap = parseFloat(getComputedStyle($("#wall")).columnGap) || 0; for (const { target: b } of es) if (b.offsetHeight) b.style.gridRowEnd = `span ${Math.ceil(b.offsetHeight + gap)}`; });
   GALLERY.forEach((g, i) => {
-    const b = el("button"); b.type = "button"; b.setAttribute("aria-label", `View ${g.title}, ${i + 1} of ${GALLERY.length}`);
-    b.append(pic(g, g.src, `${g.w}/${g.h}`)); b.onclick = () => view_(i); $("#wall").append(b);
+    const b = el("button"), im = el("img"); b.type = "button"; b.setAttribute("aria-label", `View ${g.title || g.alt}, ${i + 1} of ${GALLERY.length}`);
+    im.loading = "lazy"; im.decoding = "async"; im.width = g.w; im.height = g.h; im.alt = ""; im.src = url(g.src);
+    b.append(im); if (g.title && !g.set) b.append(el("span", g.title)); if (g.wide) b.classList.add("wide"); b.onclick = () => view_(i);
+    if (!g.set) { $("#wall").append(b); fitted.observe(b); return; }
+    if (GALLERY[i - 1]?.set !== g.set) { const box = el("div", "", "set wide"); box.append(el("div")); if (g.title) box.append(el("span", g.title)); $("#wall").append(box); fitted.observe(box); }
+    $("#wall").lastElementChild.firstElementChild.append(b);
   });
 
   /* ---------- gallery viewer: the piece on its own, undistorted ---------- */
   let shownArt = 0;
   const view_ = (i) => {
     shownArt = (i + GALLERY.length) % GALLERY.length; const g = GALLERY[shownArt];
-    $("#v-img").src = url(g.src); $("#v-img").alt = g.title; $("#v-title").textContent = g.title;
-    if (!$("#viewer").open) $("#viewer").showModal();
+    $("#v-img").src = url(g.src); $("#v-img").alt = g.alt || g.title; $("#v-title").textContent = g.title; $("#v-count").textContent = `${shownArt + 1} / ${GALLERY.length}`;
+    for (const d of [1, -1]) new Image().src = url(GALLERY[(shownArt + d + GALLERY.length) % GALLERY.length].src); // have the neighbours ready
+    if (!$("#viewer").open) { $("#viewer").showModal(); $("#v-next").focus({ focusVisible: false }); }
   };
-  $("#v-prev").onclick = () => view_(shownArt - 1); $("#v-next").onclick = () => view_(shownArt + 1); $("#v-close").onclick = () => $("#viewer").close();
+  $("#v-prev").onclick = () => view_(shownArt - 1); $("#v-next").onclick = () => view_(shownArt + 1); $("#v-close").onclick = $("#to-wall").onclick = () => $("#viewer").close(); $("#to-show").onclick = () => view_(shownArt);
   $("#viewer").addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") view_(shownArt - 1); if (e.key === "ArrowRight") view_(shownArt + 1); });
 
   /* ---------- case studies: decrypted here, in the browser ---------- */
@@ -60,7 +67,8 @@
     const it = LOCKED.items[slug];
     return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(it.iv), additionalData: enc.encode(slug) }, key, bytes(it.data))));
   };
-  const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); seen.unobserve(e.target); } }), { rootMargin: "0px 0px -12% 0px" });
+  const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { const im = e.target.querySelector("img"), show = () => e.target.classList.add("in"); seen.unobserve(e.target); im ? im.decode().then(show, show) : show(); } }), { rootMargin: "0px 0px -12% 0px" });
+  for (const b of $$("#wall button")) { b.classList.add("rise"); seen.observe(b); } // Play: each piece drifts up once, as it scrolls into view and its picture is ready
   const tell = (c) => {
     const s = $("#story"), rise = (e) => { e.classList.add("rise"); seen.observe(e); return e; };
     const facts = el("dl", "", "facts"); for (const [k, v] of c.facts) { const d = el("div"); d.append(el("dt", k), el("dd", v)); facts.append(d); }
@@ -227,18 +235,56 @@
     b.borderRadius = `${26 + k * Math.sin(t)}px ${24 - k * Math.sin(t * 1.3)}px ${26 + k * Math.cos(t)}px ${24 + k * Math.sin(t * 0.8)}px/${r(0)}% ${r(1)}% ${r(2)}% ${r(3)}%`;
   };
 
-  /* ---------- logo: under the pointer the mark turns to wet paint, then sets again ---------- */
-  const wet = { on: null, el: null, amt: 0 };
-  for (const a of $$(".logo")) {
-    a.addEventListener("pointerenter", (e) => { if (e.pointerType === "touch" || calm) return; if (wet.el && wet.el !== a) wet.el.firstElementChild.style.filter = ""; wet.on = wet.el = a; });
-    a.addEventListener("pointerleave", () => { wet.on = null; });
-  }
-  const moveLogo = (dt, t) => {
-    if (!wet.el) return;
-    wet.amt += ((wet.on ? 1 : 0) - wet.amt) * (1 - Math.exp(-dt * 4));
-    if (!wet.on && wet.amt < 0.01) { wet.el.firstElementChild.style.filter = ""; wet.el = null; wet.amt = 0; return; }
-    $("#wet-turn").setAttribute("values", (t * 70) % 360); $("#wet-pull").setAttribute("scale", 33 * wet.amt);
-    wet.el.firstElementChild.style.filter = "url(#wet)";
+  /* ---------- logo: under the pointer the A melts into its circle, its ink folding into bold marbling for as long as you stay. Then it gathers itself again ---------- */
+  const wet = { on: false, amt: 0, melt: 0, t: 0, ink: null }, mark = $(".logo"), markImg = $(".logo img"), SIDE = 116;
+  const BOLD = 1.5;  // the width of the swirls: larger is bolder
+  const VEIN = 0.24; // how much dark ink there is
+  const SPEED = 0.9; // how fast the paint keeps moving
+  mark.addEventListener("pointerenter", (e) => { if (e.pointerType === "touch" || calm || !markImg.naturalWidth) return; wet.ink ??= soak(); wet.on = true; });
+  mark.addEventListener("pointerleave", () => { wet.on = false; });
+  // done once, on the first hover: the A, and how far every spot lies from it
+  const soak = () => {
+    const c = el("canvas"), x = c.getContext("2d", { willReadFrequently: true }), n = SIDE, k = n / mark.offsetWidth, w = markImg.offsetWidth * k, h = markImg.offsetHeight * k;
+    c.width = c.height = n; x.drawImage(markImg, (n - w) / 2, (n - h) / 2, w, h);
+    const px = x.getImageData(0, 0, n, n).data, a = new Float32Array(n * n), far = new Float32Array(n * n);
+    for (let i = 0; i < n * n; i++) { a[i] = px[i * 4 + 3] / 255; far[i] = a[i] > 0.5 ? 0 : 999; }
+    const near = (i, X, Y, s) => { for (const [dx, dy, d] of [[-1, 0, 1], [0, -1, 1], [-1, -1, 1.414], [1, -1, 1.414]]) { const q = X + dx * s, r = Y + dy * s; if (q >= 0 && r >= 0 && q < n && r < n) far[i] = Math.min(far[i], far[r * n + q] + d); } };
+    for (let i = 0; i < n * n; i++) near(i, i % n, i / n | 0, 1);
+    for (let i = n * n - 1; i >= 0; i--) near(i, i % n, i / n | 0, -1);
+    mark.append(c); return { x, a, far, out: x.createImageData(n, n), row: new Float32Array(n), rowF: new Float32Array(n) };
+  };
+  // the marbling, colour by colour, with cream between them as on the hero
+  const [mC, mP, mV, mG, mD] = [C, P, V, G, D].map((c) => rgb(c).map((v) => v * 255));
+  const BANDS = [[-0.55, mC], [-0.3, mV], [0.28, mC], [0.42, mG], [0.74, mC]];
+  const moveLogo = (dt) => {
+    if (!wet.ink || (!wet.on && !wet.amt)) return;
+    wet.amt += ((wet.on ? 1 : 0) - wet.amt) * (1 - Math.exp(-dt * (wet.on ? 3.2 : 4)));
+    wet.melt += ((wet.on ? 1 : 0) - wet.melt) * (1 - Math.exp(-dt * (wet.on ? 1.8 : 5)));
+    if (!wet.on && wet.amt < 0.01) { wet.amt = wet.melt = 0; mark.classList.remove("wet"); return; }
+    mark.classList.add("wet"); wet.t += dt * SPEED;
+    const { x, a, far, out, row, rowF } = wet.ink, n = SIDE, o = out.data, t = wet.t, m = wet.melt, front = wet.amt * 1.2 - 0.06;
+    const read = (f, X, Y) => { X = clamp(X, 0, n - 1.01); Y = clamp(Y, 0, n - 1.01); const i = X | 0, j = Y | 0, u = X - i, v = Y - j, q = j * n + i; return (f[q] * (1 - u) + f[q + 1] * u) * (1 - v) + (f[q + n] * (1 - u) + f[q + n + 1] * u) * v; };
+    for (let j = 0, i = 0; j < n; j++) for (let k = 0, last = 0, lastF = 0; k < n; k++, i += 4) {
+      const u = (k + 0.5) / n * 2 - 1, v = (j + 0.5) / n * 2 - 1;
+      if (u * u + v * v > 1.1) continue;
+      // each fold bends what the one before it bent; ink and colour travel together
+      let X = u, Y = v;
+      X += m * 0.34 * Math.sin(Y * 2.3 + t * 0.9); Y += m * 0.34 * Math.cos(X * 2.1 - t * 0.7);
+      X += m * 0.2 * Math.sin(Y * 4.1 - t * 1.1 + 2); Y += m * 0.2 * Math.cos(X * 3.7 + t * 0.8 + 1);
+      X += m * 0.09 * Math.sin(Y * 7.3 + t * 1.3 + 4); Y += m * 0.09 * Math.cos(X * 6.7 - t + 3);
+      const ax = (X + 1) * n / 2 - 0.5, ay = (Y + 1) * n / 2 - 0.5, d = read(far, ax, ay);
+      // the ink: first the A, then, as it melts, dark veins that swell and taper through the marbling
+      const letter = d < 1 ? read(a, ax, ay) * 2 - 1 : Math.max(-d / 6, -2), vein = VEIN + 0.2 * Math.sin(X * 2.6 - Y * 1.9 + t * 0.4) - Math.abs(Math.sin((Y * 3.6 - X * 2.4) / BOLD + 0.9 * Math.sin(X * 2.8 / BOLD - t * 0.3) + 0.6));
+      const F = letter + (vein * 3 - letter) * m, wF = 2 + (clamp(Math.max(Math.abs(F - lastF), Math.abs(F - rowF[k])), 0.08, 2) - 2) * Math.min(1, m * 8), ink = clamp(F / wF + 0.5); lastF = rowF[k] = F;
+      const g = Math.sin((X * 4.6 + Y * 3.1) / BOLD + 1.2 * Math.sin((Y * 3.4 - X * 1.7) / BOLD + t * 0.35) + t * 0.25), w = clamp(Math.max(Math.abs(g - last), Math.abs(g - row[k])), 0.02, 0.3); last = row[k] = g;
+      const on = clamp((front - d / 45) / 0.05), rim = (1 - clamp((d - 2.2) / 1.2)) * (1 - m);
+      for (let z = 0; z < 3; z++) {
+        let c = mP[z]; for (const [edge, next] of BANDS) c += (next[z] - c) * clamp((g - edge) / w + 0.5);
+        c += (mC[z] - c) * rim; c = mC[z] + (c - mC[z]) * on; o[i + z] = c + (mD[z] - c) * ink;
+      }
+      o[i + 3] = 255;
+    }
+    x.putImageData(out, 0, 0);
   };
 
   /* ---------- scroll line ---------- */
@@ -268,13 +314,14 @@
   const uvOf = (x, y) => [x / innerWidth, 1 - y / innerHeight];
   // away from the hero the cursor leaves paint only on the intro line and About, never over the case studies. TRAIL has no green
   const inky = () => view === "about" || (view === "work" && scrollY < $("#projects").offsetTop - innerHeight * 0.6);
+  const FLUID = 0.34; // how far the cursor's paint runs and curls on those two pages: 0.5 is very fluid, 0.2 holds the line you drew
   const stir = (id, x, y) => {
     wake();
     const now = performance.now(), p = uvOf(x, y), l = last.get(id); last.set(id, { p, now });
     if (!L || !l || now - l.now > 200) return;
     const dt = Math.max((now - l.now) / 1000, 0.008), asp = innerWidth / innerHeight;
     let v = [((p[0] - l.p[0]) * asp) / dt, (p[1] - l.p[1]) / dt]; const sp = Math.hypot(...v); if (!sp) return;
-    const lim = Math.min(1, 2.6 / sp); const home = view === "work" && up < 1; v = v.map((c) => c * lim * (home ? 0.36 : 0.5));
+    const lim = Math.min(1, 2.6 / sp); const home = view === "work" && up < 1; v = v.map((c) => c * lim * (home ? 0.36 : FLUID));
     if (!home && !inky()) return;
     L.push(l.p, p, v, home ? 0.06 : 0.038); turn += sp * dt;
     if (!home) L.paint(l.p, p, TRAIL[Math.floor(turn * 1.1) % 4], 0.011 + Math.min(sp, 2) * 0.005, clamp(sp * 0.3, 0, 0.45));
@@ -339,10 +386,10 @@
   const loop = (now) => {
     requestAnimationFrame(loop);
     const raw = (now - prev) / 1000, t = now / 1000; let dt = clamp(raw, 0.001, 0.033); prev = now;
-    moveBlob(dt, t); moveLogo(dt, t);
+    moveBlob(dt, t); moveLogo(dt);
     const y = scrollY, dy = y - lastY; lastY = y; if (dy) wake();
     const max = document.documentElement.scrollHeight - innerHeight;
-    rail.classList.toggle("none", max < 40); rail.firstElementChild.style.transform = `scaleY(${max > 0 ? clamp(y / max) : 0})`;
+    rail.classList.toggle("none", max < 40); rail.style.setProperty("--y", max > 0 ? clamp(y / max) : 0);
     const span = $(".hero").offsetHeight - innerHeight, p = view === "work" && span > 0 ? clamp(y / span) : 1, home = view === "work" && (p < 1 || up < 1);
     if (L) { const o = clamp((up - 0.58) / 0.24); $("#line").style.opacity = o; $("#line").style.transform = `translateY(${(1 - ease(o)) * 20}px)`; }
     if (!L || !ready || document.hidden) return;
@@ -370,7 +417,7 @@
     up += go_;
     if (Math.abs(want - up) < 0.0015) up = want; else wake(); L.lift = up; if (sharp() !== L.budget) fit();
     // on the home page the paint is thick: it stops soon after the hand does, then eases back into the name
-    L.ambient = calm ? 0 : home ? 0.04 : 0.008; L.drag = !home ? 1.1 : loading ? 0.9 : 6;
+    L.ambient = calm ? 0 : home ? 0.04 : 0.005; L.drag = !home ? 1.8 : loading ? 0.9 : 6;
     L.relax = home && p < 0.9 ? (loading ? 0.15 + 7 * ease(L.form) : 2.8) : 1.6;
     L.dyeFade = !home ? (inky() ? 0.9 : 6) : loading ? (L.pour > 0.7 ? 4.5 : 0.05) : up > 0 ? 3 : 0.9;
     if (held) { held.t += dt; L.drop(held.p, (0.0035 + 0.011 * Math.min(1, held.t)) * dt, held.c); if (Math.random() < 0.25) { const a = Math.random() * 6.3; L.push(held.p, [held.p[0] + Math.cos(a) * 0.02, held.p[1] + Math.sin(a) * 0.03], [Math.cos(a) * 0.22, Math.sin(a) * 0.22], 0.03); } wake(); }
